@@ -6,6 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import com.fitforge.treinos.domain.MeasureType
 
 /**
  * Exercício do catálogo (embutido no APK) ou personalizado (criado pelo usuário).
@@ -22,7 +23,13 @@ data class ExerciseEntity(
     val isCustom: Boolean
 )
 
-/** Exercício dentro de um treino. Sem histórico: [weightKg] é sempre a carga atual. */
+/**
+ * Exercício dentro de um treino. Sem histórico: [weightKg] é sempre a carga atual.
+ *
+ * A meta depende de [measureType]: REPS usa [reps], TIME usa [durationSec] (segundos) e
+ * DISTANCE usa [distanceKm]. A coluna [reps] continua sempre preenchida, para o banco e o
+ * JSON antigos continuarem válidos.
+ */
 @Entity(
     tableName = "workout_exercises",
     foreignKeys = [
@@ -51,7 +58,10 @@ data class WorkoutExerciseEntity(
     val sets: Int,
     val reps: Int,
     val weightKg: Double?,
-    val orderIndex: Int
+    val orderIndex: Int,
+    val measureType: MeasureType = MeasureType.REPS,
+    val durationSec: Int? = null,
+    val distanceKm: Double? = null
 )
 
 data class WorkoutExerciseDetail(

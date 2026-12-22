@@ -38,6 +38,31 @@ class WorkoutDraftTest {
     }
 
     @Test
+    fun `novo item usa a medida informada e por padrao e repeticao`() {
+        val draft = WorkoutDraft().toggle("a").toggle("prancha", MeasureType.TIME)
+        assertEquals(MeasureType.REPS, draft.items[0].measure)
+        assertEquals(MeasureType.TIME, draft.items[1].measure)
+        assertEquals(30, draft.items[1].durationSec)
+    }
+
+    @Test
+    fun `tempo e distancia so sao validados na medida escolhida`() {
+        var draft = WorkoutDraft(name = "Treino").toggle("a").setDurationText("a", "abc").setDistanceText("a", "")
+        assertTrue(draft.validate().isEmpty)
+
+        draft = draft.setMeasure("a", MeasureType.TIME)
+        assertTrue(draft.validate().items.getValue("a").contains("Tempo"))
+        draft = draft.setDurationText("a", "45")
+        assertTrue(draft.validate().isEmpty)
+
+        draft = draft.setMeasure("a", MeasureType.DISTANCE)
+        assertTrue(draft.validate().items.getValue("a").contains("Distância"))
+        draft = draft.setDistanceText("a", "2,5")
+        assertTrue(draft.validate().isEmpty)
+        assertEquals(2.5, draft.items.single().distanceKm!!, 0.0)
+    }
+
+    @Test
     fun `mover reordena como arrastar e soltar`() {
         val draft = WorkoutDraft().toggle("a").toggle("b").toggle("c").toggle("d")
         assertEquals(listOf("b", "c", "a", "d"), ids(draft.move("a", "c")))

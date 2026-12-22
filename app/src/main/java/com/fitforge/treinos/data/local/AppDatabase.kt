@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [WorkoutEntity::class, ExerciseEntity::class, WorkoutExerciseEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -33,7 +33,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     NAME
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }
@@ -61,6 +61,25 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
         db.execSQL(
             "CREATE INDEX IF NOT EXISTS `index_workout_exercises_exerciseId` ON `workout_exercises` (`exerciseId`)"
+        )
+    }
+}
+
+/**
+ * v2 → v3: cada exercício do treino ganha uma medida (repetições, tempo ou distância).
+ *
+ * Tudo que já existe continua como repetição, menos a prancha e a prancha lateral: nelas o
+ * número de "repetições" sempre foi usado como segundos, então ele vira o tempo.
+ */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // SQLite exige DEFAULT para adicionar uma coluna NOT NULL numa tabela com linhas.
+        db.execSQL("ALTER TABLE `workout_exercises` ADD COLUMN `measureType` TEXT NOT NULL DEFAULT 'REPS'")
+        db.execSQL("ALTER TABLE `workout_exercises` ADD COLUMN `durationSec` INTEGER")
+        db.execSQL("ALTER TABLE `workout_exercises` ADD COLUMN `distanceKm` REAL")
+        db.execSQL(
+            "UPDATE `workout_exercises` SET `measureType` = 'TIME', `durationSec` = `reps` " +
+                "WHERE `exerciseId` IN ('prancha', 'prancha-lateral')"
         )
     }
 }

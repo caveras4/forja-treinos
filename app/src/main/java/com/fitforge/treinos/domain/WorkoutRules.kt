@@ -16,6 +16,14 @@ object WorkoutRules {
     const val WEIGHT_MAX = 500.0
     const val DEFAULT_SETS = 3
     const val DEFAULT_REPS = 12
+
+    /** Tempo é sempre em segundos: de 1 s a 1 hora. */
+    val DURATION_RANGE = 1..3600
+    const val DEFAULT_DURATION_SEC = 30
+
+    /** Distância em km, com até 2 casas: de 0,01 a 100 km. */
+    const val DISTANCE_MIN = 0.01
+    const val DISTANCE_MAX = 100.0
     const val EXERCISE_NAME_MIN = 2
     const val EXERCISE_NAME_MAX = 48
 
@@ -48,6 +56,10 @@ object WorkoutRules {
     }
 
     fun isValidWeight(weight: Double): Boolean = !weight.isNaN() && weight in 0.0..WEIGHT_MAX
+
+    fun isValidDuration(sec: Int): Boolean = sec in DURATION_RANGE
+
+    fun isValidDistance(km: Double): Boolean = !km.isNaN() && km in DISTANCE_MIN..DISTANCE_MAX
 }
 
 /** Resultado da leitura do campo de carga digitado pelo usuário. */
@@ -58,9 +70,10 @@ sealed interface WeightInput {
     data object Invalid : WeightInput
 }
 
-object WeightFormat {
-    private val formatter = DecimalFormat("0.##", DecimalFormatSymbols(Locale("pt", "BR")))
+/** "40", "12,5": no máximo 2 casas e vírgula como separador. Usado na carga e na distância. */
+private val decimalBr = DecimalFormat("0.##", DecimalFormatSymbols(Locale("pt", "BR")))
 
+object WeightFormat {
     /** Aceita vírgula ou ponto como separador decimal. */
     fun parse(text: String): WeightInput {
         val normalized = text.trim().replace(',', '.')
@@ -70,11 +83,11 @@ object WeightFormat {
     }
 
     /** Texto para o campo de edição: "40", "12,5" ou vazio. */
-    fun toInput(kg: Double?): String = kg?.let { formatter.format(it) } ?: ""
+    fun toInput(kg: Double?): String = kg?.let { decimalBr.format(it) } ?: ""
 
     /** Texto para exibição: "40 kg", "12,5 kg" ou "Sem carga". */
     fun display(kg: Double?): String =
-        if (kg == null || kg == 0.0) "Sem carga" else "${formatter.format(kg)} kg"
+        if (kg == null || kg == 0.0) "Sem carga" else "${decimalBr.format(kg)} kg"
 
     /** Soma [delta] à carga atual, sem sair de 0..500. Zero vira "sem carga" (null). */
     fun step(current: Double?, delta: Double): Double? {
@@ -83,11 +96,33 @@ object WeightFormat {
     }
 }
 
+object DistanceFormat {
+
+    /** Aceita vírgula ou ponto. Devolve null se o campo estiver vazio, inválido ou fora de 0,01..100 km. */
+    fun parse(text: String): Double? {
+        val value = text.trim().replace(',', '.').toDoubleOrNull() ?: return null
+        return value.takeIf { WorkoutRules.isValidDistance(it) }
+    }
+
+    /** Texto para o campo de edição: "2,5" ou vazio. */
+    fun toInput(km: Double?): String = km?.let { decimalBr.format(it) } ?: ""
+
+    /** Texto para exibição: "2,5 km" ou "—". */
+    fun display(km: Double?): String = km?.let { "${decimalBr.format(it)} km" } ?: "—"
+}
+
+/** Lê o campo de segundos. Devolve null se estiver vazio, inválido ou fora de 1..3600. */
+fun parseDurationSec(text: String): Int? =
+    text.trim().toIntOrNull()?.takeIf { WorkoutRules.isValidDuration(it) }
+
 /** Grupos musculares, na ordem em que aparecem na lista. */
 object MuscleGroups {
+    /** Grupo para exercícios aeróbicos (esteira, bicicleta...). O catálogo ainda não tem nenhum: é para os personalizados. */
+    const val CARDIO = "Cardio"
+
     val ORDER = listOf(
         "Peito", "Costas", "Ombros", "Bíceps", "Tríceps", "Antebraço",
-        "Quadríceps", "Posterior", "Glúteos", "Panturrilha", "Abdômen"
+        "Quadríceps", "Posterior", "Glúteos", "Panturrilha", "Abdômen", CARDIO
     )
 
     fun sortIndex(group: String): Int = ORDER.indexOf(group).let { if (it < 0) ORDER.size else it }

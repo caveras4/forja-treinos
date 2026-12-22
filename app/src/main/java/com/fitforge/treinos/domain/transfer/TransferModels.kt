@@ -19,12 +19,20 @@ data class WorkoutJson(
     val exercicios: List<WorkoutExerciseJson>
 )
 
+/**
+ * [medida] é opcional: sem ela (ou com "repeticoes") o exercício é por repetição, como nos
+ * arquivos antigos. Com "tempo" vale [segundos]; com "distancia" vale [distanciaKm].
+ * [repeticoes] continua obrigatório para versões antigas do app conseguirem ler o arquivo.
+ */
 @Serializable
 data class WorkoutExerciseJson(
     val id: String,
     val series: Int,
     val repeticoes: Int,
-    val cargaKg: Double? = null
+    val cargaKg: Double? = null,
+    val medida: String? = null,
+    val segundos: Int? = null,
+    val distanciaKm: Double? = null
 )
 
 /** Conteúdo do backup.json dentro do .zip de backup completo. */

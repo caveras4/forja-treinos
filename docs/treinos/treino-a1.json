@@ -34,7 +34,9 @@
       {
         "id": "prancha",
         "series": 3,
-        "repeticoes": 45
+        "repeticoes": 45,
+        "medida": "tempo",
+        "segundos": 45
       }
     ]
   }
