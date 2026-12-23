@@ -1,7 +1,7 @@
 # Forja Treinos
 
 App Android de academia **100% offline**. Não usa internet e não tem a permissão `INTERNET`.
-Você monta seus treinos a partir de um catálogo com 175 exercícios animados, registra a carga
+Você monta seus treinos a partir de um catálogo com 184 exercícios animados (9 de cardio), registra a carga
 atual de cada um e acompanha o treino do dia.
 
 ## Funcionalidades
@@ -10,7 +10,10 @@ atual de cada um e acompanha o treino do dia.
   - Tocar no nome expande o card com a animação e o botão "Adicionar ao treino".
   - O exercício adicionado fica verde. Tocar de novo no nome recolhe o card.
   - **Concluir** só habilita com pelo menos um exercício selecionado.
-  - Depois de concluir, você define séries, repetições e carga (opcional), além do nome, do foco e da cor do treino.
+  - Depois de concluir, você define séries, a meta e a carga (opcional), além do nome, do foco e da cor do treino.
+  - A meta de cada exercício tem uma **medida**: repetições, **tempo** (sempre em segundos) ou **distância** (km).
+    Prancha e prancha lateral já entram como tempo, e exercícios do grupo **Cardio** (como uma esteira
+    personalizada) também. Dá para trocar a medida de qualquer exercício.
 - **Iniciar treino.** O app mostra a lista de exercícios. Tocar em um mostra a animação, as séries,
   as repetições e a carga. Dá para marcar o exercício como feito e alterar a carga com `−`/`+` ou digitando.
   **Não há histórico:** a carga nova substitui a anterior.
@@ -49,7 +52,8 @@ atual de cada um e acompanha o treino do dia.
     "cor": "emerald",
     "exercicios": [
       { "id": "supino-reto-barra", "series": 4, "repeticoes": 10, "cargaKg": 40 },
-      { "id": "triceps-corda", "series": 3, "repeticoes": 12 }
+      { "id": "triceps-corda", "series": 3, "repeticoes": 12 },
+      { "id": "prancha", "series": 3, "repeticoes": 45, "medida": "tempo", "segundos": 45 }
     ]
   }
 }
@@ -65,6 +69,12 @@ atual de cada um e acompanha o treino do dia.
 | `id` | id do catálogo (veja `app/src/main/assets/exercises.json`). Um id desconhecido é listado e o usuário decide se importa sem ele |
 | `series` / `repeticoes` | de 1 a 10 / de 1 a 100 |
 | `cargaKg` | opcional, de 0 a 500 |
+| `medida` | opcional: `repeticoes` (padrão), `tempo` ou `distancia` |
+| `segundos` | obrigatório com `"medida": "tempo"`, de 1 a 3600 |
+| `distanciaKm` | obrigatório com `"medida": "distancia"`, de 0,01 a 100 |
+
+`repeticoes` continua obrigatório mesmo nos exercícios por tempo ou distância, para versões antigas do app
+conseguirem importar o arquivo (elas tratam tudo como repetição).
 
 O arquivo pode ter no máximo 256 KB. Há um exemplo completo em [`docs/exemplo-treino.json`](docs/exemplo-treino.json).
 

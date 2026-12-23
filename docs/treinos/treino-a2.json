@@ -39,7 +39,9 @@
       {
         "id": "prancha-lateral",
         "series": 3,
-        "repeticoes": 30
+        "repeticoes": 30,
+        "medida": "tempo",
+        "segundos": 30
       }
     ]
   }

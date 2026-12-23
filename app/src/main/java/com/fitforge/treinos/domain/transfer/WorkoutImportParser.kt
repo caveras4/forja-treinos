@@ -1,6 +1,8 @@
 package com.fitforge.treinos.domain.transfer
 
+import com.fitforge.treinos.domain.DistanceFormat
 import com.fitforge.treinos.domain.DraftItem
+import com.fitforge.treinos.domain.MeasureType
 import com.fitforge.treinos.domain.WeightFormat
 import com.fitforge.treinos.domain.WorkoutDraft
 import com.fitforge.treinos.domain.WorkoutRules
@@ -42,9 +44,23 @@ internal fun validateWorkoutJson(treino: WorkoutJson): String? {
         if (ex.cargaKg != null && !WorkoutRules.isValidWeight(ex.cargaKg)) {
             return "$pos: carga deve estar entre 0 e ${WorkoutRules.WEIGHT_MAX.toInt()} kg."
         }
+        when (ex.measure()) {
+            null -> return "$pos: medida \"${ex.medida}\" desconhecida. Use repeticoes, tempo ou distancia."
+            MeasureType.REPS -> Unit
+            MeasureType.TIME -> if (ex.segundos == null || !WorkoutRules.isValidDuration(ex.segundos)) {
+                return "$pos: segundos devem estar entre ${WorkoutRules.DURATION_RANGE.first} e ${WorkoutRules.DURATION_RANGE.last}."
+            }
+            MeasureType.DISTANCE -> if (ex.distanciaKm == null || !WorkoutRules.isValidDistance(ex.distanciaKm)) {
+                return "$pos: distância deve estar entre 0,01 e ${WorkoutRules.DISTANCE_MAX.toInt()} km."
+            }
+        }
     }
     return null
 }
+
+/** Medida do exercício no arquivo. Sem o campo, é repetição. Devolve null se o valor for desconhecido. */
+private fun WorkoutExerciseJson.measure(): MeasureType? =
+    if (medida == null) MeasureType.REPS else MeasureType.fromJsonKey(medida)
 
 internal fun WorkoutJson.toDraft(knownIds: Set<String>): Pair<WorkoutDraft, List<String>> {
     val (known, unknown) = exercicios.partition { it.id in knownIds }
@@ -57,7 +73,10 @@ internal fun WorkoutJson.toDraft(knownIds: Set<String>): Pair<WorkoutDraft, List
                 exerciseId = it.id,
                 sets = it.series,
                 reps = it.repeticoes,
-                weightText = WeightFormat.toInput(it.cargaKg?.takeIf { kg -> kg > 0 })
+                weightText = WeightFormat.toInput(it.cargaKg?.takeIf { kg -> kg > 0 }),
+                measure = it.measure() ?: MeasureType.REPS,
+                durationText = (it.segundos ?: WorkoutRules.DEFAULT_DURATION_SEC).toString(),
+                distanceText = DistanceFormat.toInput(it.distanciaKm)
             )
         }
     )

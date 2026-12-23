@@ -7,6 +7,7 @@ import com.fitforge.treinos.data.local.AppDatabase
 import com.fitforge.treinos.data.local.ExerciseEntity
 import com.fitforge.treinos.data.media.CustomMediaStorage
 import com.fitforge.treinos.data.repository.LocalWorkoutRepository
+import com.fitforge.treinos.data.repository.toTransferJson
 import com.fitforge.treinos.domain.MediaCheck
 import com.fitforge.treinos.domain.MediaValidator
 import com.fitforge.treinos.domain.transfer.BackupCodec
@@ -14,15 +15,14 @@ import com.fitforge.treinos.domain.transfer.BackupDecodeResult
 import com.fitforge.treinos.domain.transfer.BackupFile
 import com.fitforge.treinos.domain.transfer.CustomExerciseJson
 import com.fitforge.treinos.domain.transfer.TransferFormat
-import com.fitforge.treinos.domain.transfer.WorkoutExerciseJson
 import com.fitforge.treinos.domain.transfer.WorkoutJson
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 sealed interface BackupResult {
     data class Exported(val workouts: Int, val customExercises: Int) : BackupResult
@@ -59,7 +59,7 @@ class BackupManager(
                         foco = w.focus,
                         cor = w.colorKey,
                         exercicios = items[w.id].orEmpty().map {
-                            WorkoutExerciseJson(it.exerciseId, it.sets, it.reps, it.weightKg)
+                            it.toTransferJson()
                         }
                     )
                 }.filter { it.exercicios.isNotEmpty() }

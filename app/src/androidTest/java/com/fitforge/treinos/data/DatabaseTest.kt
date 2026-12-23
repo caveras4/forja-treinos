@@ -10,6 +10,7 @@ import com.fitforge.treinos.data.media.CustomMediaStorage
 import com.fitforge.treinos.data.repository.CreateExerciseResult
 import com.fitforge.treinos.data.repository.LocalExerciseRepository
 import com.fitforge.treinos.data.repository.LocalWorkoutRepository
+import com.fitforge.treinos.domain.MeasureType
 import com.fitforge.treinos.domain.WorkoutDraft
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -42,10 +43,10 @@ class DatabaseTest {
     @Test
     fun catalogoSincronizaComTodosOsExercicios() = runTest {
         exercises.syncCatalog()
-        assertEquals(175, db.exerciseDao().countCatalog())
+        assertEquals(184, db.exerciseDao().countCatalog())
         // Rodar de novo não duplica.
         exercises.syncCatalog()
-        assertEquals(175, db.exerciseDao().countCatalog())
+        assertEquals(184, db.exerciseDao().countCatalog())
     }
 
     @Test
@@ -64,6 +65,27 @@ class DatabaseTest {
 
         val summary = workouts.observeSummaries().first().single()
         assertEquals(2, summary.exerciseCount)
+    }
+
+    @Test
+    fun salvarERecarregarTempoEDistancia() = runTest {
+        exercises.syncCatalog()
+        val draft = WorkoutDraft(name = "Treino Cardio")
+            .toggle("prancha", MeasureType.TIME).setDurationText("prancha", "60")
+            .toggle("leg-press").setMeasure("leg-press", MeasureType.DISTANCE).setDistanceText("leg-press", "2,5")
+        val id = workouts.saveDraft(draft, null)
+
+        val items = workouts.observeExercises(id).first()
+        assertEquals(MeasureType.TIME, items[0].item.measureType)
+        assertEquals(60, items[0].item.durationSec)
+        assertNull(items[0].item.distanceKm)
+        assertEquals(MeasureType.DISTANCE, items[1].item.measureType)
+        assertEquals(2.5, items[1].item.distanceKm!!, 0.0)
+        assertNull(items[1].item.durationSec)
+
+        val reloaded = workouts.loadDraft(id)!!
+        assertEquals("60", reloaded.items[0].durationText)
+        assertEquals("2,5", reloaded.items[1].distanceText)
     }
 
     @Test
@@ -118,6 +140,6 @@ class DatabaseTest {
     fun catalogoNaoPodeSerExcluidoComoPersonalizado() = runTest {
         exercises.syncCatalog()
         exercises.deleteCustom(ExerciseEntity("leg-press", "Leg press", "Quadríceps", null, isCustom = true))
-        assertEquals(175, db.exerciseDao().countCatalog())
+        assertEquals(184, db.exerciseDao().countCatalog())
     }
 }

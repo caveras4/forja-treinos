@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fitforge.treinos.data.local.ExerciseEntity
 import com.fitforge.treinos.domain.DraftItem
+import com.fitforge.treinos.domain.MeasureType
 import com.fitforge.treinos.domain.MediaValidator
 import com.fitforge.treinos.domain.MuscleGroups
 import com.fitforge.treinos.domain.WorkoutRules
@@ -128,6 +129,9 @@ fun EditorScreen(viewModel: EditorViewModel, onFinished: () -> Unit) {
             onSetsChange = viewModel::onSetsChange,
             onRepsChange = viewModel::onRepsChange,
             onWeightChange = viewModel::onWeightChange,
+            onMeasureChange = viewModel::onMeasureChange,
+            onDurationChange = viewModel::onDurationChange,
+            onDistanceChange = viewModel::onDistanceChange,
             onRemove = viewModel::onRemove,
             onMove = viewModel::onMove,
             onAddMore = viewModel::onAddMore,
@@ -438,7 +442,7 @@ private fun ExerciseRow(
 }
 
 // =====================================================================
-// Passo 2: séries, repetições, carga, nome e ordem
+// Passo 2: séries, meta (repetições, tempo ou distância), carga, nome e ordem
 // =====================================================================
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -452,6 +456,9 @@ private fun FormStep(
     onSetsChange: (String, Int) -> Unit,
     onRepsChange: (String, Int) -> Unit,
     onWeightChange: (String, String) -> Unit,
+    onMeasureChange: (String, MeasureType) -> Unit,
+    onDurationChange: (String, String) -> Unit,
+    onDistanceChange: (String, String) -> Unit,
     onRemove: (String) -> Unit,
     onMove: (String, String) -> Unit,
     onAddMore: () -> Unit,
@@ -618,7 +625,10 @@ private fun FormStep(
                                 error = state.errors.items[item.exerciseId],
                                 onSetsChange = { onSetsChange(item.exerciseId, it) },
                                 onRepsChange = { onRepsChange(item.exerciseId, it) },
-                                onWeightChange = { onWeightChange(item.exerciseId, it) }
+                                onWeightChange = { onWeightChange(item.exerciseId, it) },
+                                onMeasureChange = { onMeasureChange(item.exerciseId, it) },
+                                onDurationChange = { onDurationChange(item.exerciseId, it) },
+                                onDistanceChange = { onDistanceChange(item.exerciseId, it) }
                             )
                         }
                     }
@@ -635,8 +645,25 @@ private fun ItemFields(
     error: String?,
     onSetsChange: (Int) -> Unit,
     onRepsChange: (Int) -> Unit,
-    onWeightChange: (String) -> Unit
+    onWeightChange: (String) -> Unit,
+    onMeasureChange: (MeasureType) -> Unit,
+    onDurationChange: (String) -> Unit,
+    onDistanceChange: (String) -> Unit
 ) {
+    // Como a meta é medida: repetições, segundos ou quilômetros.
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.padding(top = 8.dp)
+    ) {
+        MeasureType.entries.forEach { measure ->
+            FilterChip(
+                selected = item.measure == measure,
+                onClick = { onMeasureChange(measure) },
+                label = { Text(measure.label) },
+                modifier = Modifier.testTag("medida-${measure.jsonKey}-${item.exerciseId}")
+            )
+        }
+    }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -645,7 +672,36 @@ private fun ItemFields(
             .padding(top = 8.dp)
     ) {
         Stepper("Séries", item.sets, WorkoutRules.SETS_RANGE, onSetsChange)
-        Stepper("Reps", item.reps, WorkoutRules.REPS_RANGE, onRepsChange)
+        when (item.measure) {
+            MeasureType.REPS -> Stepper("Reps", item.reps, WorkoutRules.REPS_RANGE, onRepsChange)
+            // Tempo é digitado: de 30 s para 20 min (1200 s) seriam centenas de toques no "+".
+            MeasureType.TIME -> OutlinedTextField(
+                value = item.durationText,
+                // Só dígitos: o tempo é sempre em segundos inteiros.
+                onValueChange = { text -> onDurationChange(text.filter(Char::isDigit).take(4)) },
+                label = { Text("Tempo") },
+                suffix = { Text("s") },
+                singleLine = true,
+                isError = error != null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                modifier = Modifier
+                    .width(100.dp)
+                    .testTag("tempo-${item.exerciseId}")
+            )
+            MeasureType.DISTANCE -> OutlinedTextField(
+                value = item.distanceText,
+                onValueChange = { onDistanceChange(it.take(6)) },
+                label = { Text("Distância") },
+                placeholder = { Text("—") },
+                suffix = { Text("km") },
+                singleLine = true,
+                isError = error != null,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                modifier = Modifier
+                    .width(110.dp)
+                    .testTag("distancia-${item.exerciseId}")
+            )
+        }
         OutlinedTextField(
             value = item.weightText,
             onValueChange = { onWeightChange(it.take(6)) },

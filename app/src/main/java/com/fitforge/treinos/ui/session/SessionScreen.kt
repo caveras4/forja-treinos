@@ -65,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fitforge.treinos.data.local.WorkoutExerciseDetail
+import com.fitforge.treinos.domain.MeasureFormat
 import com.fitforge.treinos.domain.WeightFormat
 import com.fitforge.treinos.ui.components.ExerciseMedia
 import com.fitforge.treinos.ui.components.FinishWorkoutDialog
@@ -330,7 +331,8 @@ private fun SessionItem(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        "${item.sets} × ${item.reps} · ${WeightFormat.display(item.weightKg)}",
+                        "${item.sets} × ${MeasureFormat.target(item.measureType, item.reps, item.durationSec, item.distanceKm)}" +
+                            " · ${WeightFormat.display(item.weightKg)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -351,7 +353,10 @@ private fun SessionItem(
                     ExerciseMedia(detail.exercise)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         InfoBlock("Séries", item.sets.toString())
-                        InfoBlock("Repetições", item.reps.toString())
+                        InfoBlock(
+                            MeasureFormat.targetLabel(item.measureType),
+                            MeasureFormat.target(item.measureType, item.reps, item.durationSec, item.distanceKm)
+                        )
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         FilledTonalIconButton(

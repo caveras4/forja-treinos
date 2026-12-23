@@ -14,6 +14,7 @@ import com.fitforge.treinos.data.repository.ExerciseRepository
 import com.fitforge.treinos.data.repository.SessionRepository
 import com.fitforge.treinos.data.repository.WorkoutRepository
 import com.fitforge.treinos.domain.DraftErrors
+import com.fitforge.treinos.domain.MeasureType
 import com.fitforge.treinos.domain.MuscleGroups
 import com.fitforge.treinos.domain.WorkoutDraft
 import com.fitforge.treinos.domain.transfer.ImportResult
@@ -129,7 +130,11 @@ class EditorViewModel(
     }
 
     /** "Adicionar ao treino" / "Remover do treino". */
-    fun onToggleSelect(exerciseId: String) = updateDraft { it.toggle(exerciseId) }
+    fun onToggleSelect(exerciseId: String) = updateDraft { it.toggle(exerciseId, defaultMeasure(exerciseId)) }
+
+    /** Prancha e exercícios de Cardio já entram como tempo; o resto, como repetição. */
+    private fun defaultMeasure(exerciseId: String): MeasureType =
+        MeasureType.defaultFor(exerciseId, _uiState.value.exercises[exerciseId]?.muscleGroup)
 
     /** Botão Concluir: só funciona com pelo menos um exercício selecionado. */
     fun onConclude() {
@@ -158,7 +163,26 @@ class EditorViewModel(
 
     fun onWeightChange(exerciseId: String, text: String) {
         updateDraft { it.setWeightText(exerciseId, text) }
-        _uiState.update { it.copy(errors = it.errors.copy(items = it.errors.items - exerciseId)) }
+        clearItemError(exerciseId)
+    }
+
+    fun onMeasureChange(exerciseId: String, measure: MeasureType) {
+        updateDraft { it.setMeasure(exerciseId, measure) }
+        clearItemError(exerciseId)
+    }
+
+    fun onDurationChange(exerciseId: String, text: String) {
+        updateDraft { it.setDurationText(exerciseId, text) }
+        clearItemError(exerciseId)
+    }
+
+    fun onDistanceChange(exerciseId: String, text: String) {
+        updateDraft { it.setDistanceText(exerciseId, text) }
+        clearItemError(exerciseId)
+    }
+
+    private fun clearItemError(exerciseId: String) = _uiState.update {
+        it.copy(errors = it.errors.copy(items = it.errors.items - exerciseId))
     }
 
     fun onRemove(exerciseId: String) = updateDraft { it.remove(exerciseId) }
@@ -291,7 +315,10 @@ class EditorViewModel(
                     it.copy(
                         customForm = null,
                         exercises = it.exercises + (result.exercise.id to result.exercise),
-                        draft = it.draft.toggle(result.exercise.id),
+                        draft = it.draft.toggle(
+                            result.exercise.id,
+                            MeasureType.defaultFor(result.exercise.id, result.exercise.muscleGroup)
+                        ),
                         expandedId = result.exercise.id,
                         // Mostra só o exercício novo (verde e expandido), para o usuário ver que deu certo.
                         query = result.exercise.name,

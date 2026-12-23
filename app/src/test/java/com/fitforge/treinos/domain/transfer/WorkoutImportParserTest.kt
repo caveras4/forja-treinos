@@ -1,5 +1,6 @@
 package com.fitforge.treinos.domain.transfer
 
+import com.fitforge.treinos.domain.MeasureType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -126,5 +127,52 @@ class WorkoutImportParserTest {
         assertEquals("amber", result.draft.colorKey)
         assertEquals("12,5", result.draft.items.single().weightText)
         assertEquals(15, result.draft.items.single().reps)
+    }
+
+    @Test
+    fun `arquivo antigo sem medida continua por repeticao`() {
+        val result = parse(valid) as ImportResult.Parsed
+        assertTrue(result.draft.items.all { it.measure == MeasureType.REPS })
+    }
+
+    @Test
+    fun `medida tempo e distancia`() {
+        val json = valid
+            .replace(
+                "\"repeticoes\": 10, \"cargaKg\": 40 }",
+                "\"repeticoes\": 10, \"medida\": \"tempo\", \"segundos\": 45 }"
+            )
+            .replace(
+                "\"repeticoes\": 12 }",
+                "\"repeticoes\": 1, \"medida\": \"distancia\", \"distanciaKm\": 2.5 }"
+            )
+        val items = (parse(json) as ImportResult.Parsed).draft.items
+        assertEquals(MeasureType.TIME, items[0].measure)
+        assertEquals(45, items[0].durationSec)
+        assertEquals(MeasureType.DISTANCE, items[1].measure)
+        assertEquals("2,5", items[1].distanceText)
+    }
+
+    @Test
+    fun `medida invalida ou sem a meta e erro`() {
+        val base = "\"repeticoes\": 12 }"
+        assertTrue(error(parse(valid.replace(base, "\"repeticoes\": 12, \"medida\": \"minutos\" }"))).contains("medida"))
+        assertTrue(error(parse(valid.replace(base, "\"repeticoes\": 12, \"medida\": \"tempo\" }"))).contains("segundos"))
+        assertTrue(error(parse(valid.replace(base, "\"repeticoes\": 12, \"medida\": \"tempo\", \"segundos\": 0 }"))).contains("segundos"))
+        assertTrue(error(parse(valid.replace(base, "\"repeticoes\": 12, \"medida\": \"distancia\" }"))).contains("distância"))
+    }
+
+    @Test
+    fun `exportar e importar de volta preserva tempo e distancia`() {
+        val json = WorkoutImportParser.export(
+            "Treino X", "", "emerald",
+            listOf(
+                WorkoutExerciseJson("crucifixo-reto", 3, 45, medida = "tempo", segundos = 45),
+                WorkoutExerciseJson("triceps-corda", 1, 1, medida = "distancia", distanciaKm = 3.2)
+            )
+        )
+        val items = (parse(json) as ImportResult.Parsed).draft.items
+        assertEquals(45, items[0].durationSec)
+        assertEquals(3.2, items[1].distanceKm!!, 0.0)
     }
 }
