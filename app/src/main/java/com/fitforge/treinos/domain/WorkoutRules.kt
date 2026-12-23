@@ -117,7 +117,7 @@ fun parseDurationSec(text: String): Int? =
 
 /** Grupos musculares, na ordem em que aparecem na lista. */
 object MuscleGroups {
-    /** Grupo para exercícios aeróbicos (esteira, bicicleta...). O catálogo ainda não tem nenhum: é para os personalizados. */
+    /** Grupo dos exercícios aeróbicos (esteira, bicicleta, elíptico...). Eles começam medidos por tempo. */
     const val CARDIO = "Cardio"
 
     val ORDER = listOf(

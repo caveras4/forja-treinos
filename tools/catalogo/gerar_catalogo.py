@@ -14,6 +14,9 @@ Uso:
   py -m venv tools/catalogo/.venv
   tools/catalogo/.venv/Scripts/pip install pillow
   tools/catalogo/.venv/Scripts/python tools/catalogo/gerar_catalogo.py
+
+Imagens que já existem em assets não são geradas de novo (assim um exercício
+novo não muda os arquivos dos antigos). Use --refazer para gerar todas.
 """
 
 from __future__ import annotations
@@ -40,7 +43,7 @@ DURACAO_QUADRO_MS = 900
 
 GRUPOS_VALIDOS = [
     "Peito", "Costas", "Ombros", "Bíceps", "Tríceps", "Antebraço",
-    "Quadríceps", "Posterior", "Glúteos", "Panturrilha", "Abdômen",
+    "Quadríceps", "Posterior", "Glúteos", "Panturrilha", "Abdômen", "Cardio",
 ]
 
 
@@ -84,10 +87,22 @@ def main() -> int:
         print("\n".join(erros), file=sys.stderr)
         return 1
 
+    refazer = "--refazer" in sys.argv[1:]
     SAIDA_MIDIA.mkdir(parents=True, exist_ok=True)
     catalogo = []
     total = 0
     for i, linha in enumerate(linhas, start=1):
+        destino = SAIDA_MIDIA / f"{linha['id']}.webp"
+        if destino.exists() and not refazer:
+            total += destino.stat().st_size
+            catalogo.append({
+                "id": linha["id"],
+                "nome": linha["nome_pt"],
+                "grupo": linha["grupo"],
+                "midia": f"exercises/{linha['id']}.webp",
+            })
+            continue
+
         origem = por_id[linha["id_origem"]]
         quadros = []
         for caminho in origem["images"][:2]:
@@ -99,7 +114,6 @@ def main() -> int:
         altura = min(q.height for q in quadros)
         quadros = [q.resize((largura, altura), Image.LANCZOS) for q in quadros]
 
-        destino = SAIDA_MIDIA / f"{linha['id']}.webp"
         quadros[0].save(
             destino,
             format="WEBP",

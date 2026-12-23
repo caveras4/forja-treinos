@@ -1050,6 +1050,60 @@
    "nome": "Abdominal infra na paralela",
    "grupo": "Abdômen",
    "midia": "exercises/abdominal-infra-paralela.webp"
+  },
+  {
+   "id": "esteira-corrida",
+   "nome": "Corrida na esteira",
+   "grupo": "Cardio",
+   "midia": "exercises/esteira-corrida.webp"
+  },
+  {
+   "id": "esteira-caminhada",
+   "nome": "Caminhada na esteira",
+   "grupo": "Cardio",
+   "midia": "exercises/esteira-caminhada.webp"
+  },
+  {
+   "id": "bicicleta-ergometrica",
+   "nome": "Bicicleta ergométrica",
+   "grupo": "Cardio",
+   "midia": "exercises/bicicleta-ergometrica.webp"
+  },
+  {
+   "id": "bicicleta-horizontal",
+   "nome": "Bicicleta horizontal",
+   "grupo": "Cardio",
+   "midia": "exercises/bicicleta-horizontal.webp"
+  },
+  {
+   "id": "eliptico",
+   "nome": "Elíptico (transport)",
+   "grupo": "Cardio",
+   "midia": "exercises/eliptico.webp"
+  },
+  {
+   "id": "remo-ergometro",
+   "nome": "Remo ergômetro",
+   "grupo": "Cardio",
+   "midia": "exercises/remo-ergometro.webp"
+  },
+  {
+   "id": "escada-ergometrica",
+   "nome": "Escada ergométrica",
+   "grupo": "Cardio",
+   "midia": "exercises/escada-ergometrica.webp"
+  },
+  {
+   "id": "pular-corda",
+   "nome": "Pular corda",
+   "grupo": "Cardio",
+   "midia": "exercises/pular-corda.webp"
+  },
+  {
+   "id": "corda-naval",
+   "nome": "Corda naval",
+   "grupo": "Cardio",
+   "midia": "exercises/corda-naval.webp"
   }
  ]
 }

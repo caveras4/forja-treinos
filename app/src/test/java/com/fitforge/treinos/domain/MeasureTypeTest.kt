@@ -1,8 +1,14 @@
 package com.fitforge.treinos.domain
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class MeasureTypeTest {
 
@@ -41,5 +47,18 @@ class MeasureTypeTest {
         assertNull(DistanceFormat.parse("0"))
         assertNull(DistanceFormat.parse("101"))
         assertEquals("2,5", DistanceFormat.toInput(2.5))
+    }
+
+    @Test
+    fun `catalogo tem cardio e todos os cardios comecam por tempo`() {
+        // Testes unitários rodam com o diretório do módulo (app/) como pasta atual.
+        val text = File("src/main/assets/exercises.json").readText()
+        val entries = Json.parseToJsonElement(text).jsonObject["exercicios"]!!.jsonArray.map {
+            it.jsonObject["id"]!!.jsonPrimitive.content to it.jsonObject["grupo"]!!.jsonPrimitive.content
+        }
+        assertTrue(entries.all { (_, group) -> group in MuscleGroups.ORDER })
+        val cardio = entries.filter { (_, group) -> group == MuscleGroups.CARDIO }
+        assertTrue("esteira-corrida" in cardio.map { it.first })
+        assertTrue(cardio.all { (id, group) -> MeasureType.defaultFor(id, group) == MeasureType.TIME })
     }
 }
